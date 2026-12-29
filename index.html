@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Split the Chama</title>
+<link rel="icon" type="image/png" href="assets/split-the-chama-mark.png">
 <style>
 :root{--ink:#17231d;--muted:#66756c;--green:#176b45;--lime:#d9f3a6;--paper:#f5f7f2;--white:#fff;--line:#e4eae2;--red:#b54747}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
 header{background:#123e2b;color:white;padding:22px max(20px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
-.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:var(--lime);color:#123e2b;display:grid;place-items:center;font-weight:900;font-size:20px}
-h1{font-size:20px;margin:0}header p{margin:2px 0 0;color:#c5d8cc;font-size:13px}
+.brand{display:flex;align-items:center;gap:13px;min-width:0}
+.brand-mark{display:block;flex:none;width:48px;height:48px}
+.brand h1{margin:0;font-size:22px;font-weight:850;line-height:1.15;letter-spacing:-.035em}
+header p{margin:4px 0 0;color:#c5d8cc;font-size:13px}
 main{max-width:1120px;margin:28px auto;padding:0 20px}.top{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap;margin-bottom:20px}
 h2{margin:0;font-size:26px;letter-spacing:-.5px}.sub{color:var(--muted);margin:5px 0 0}
 button{border:0;border-radius:10px;padding:10px 15px;background:var(--green);color:white;font-weight:700;cursor:pointer}button.secondary{background:white;color:var(--ink);border:1px solid var(--line)}button.danger{background:#fff0f0;color:var(--red);border:1px solid #f4d5d5}
@@ -24,10 +27,20 @@ form{display:grid;gap:11px}label{font-size:13px;font-weight:700;color:#435148}in
 footer{max-width:1120px;margin:22px auto;padding:0 20px 30px;color:var(--muted);font-size:12px}
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
 @media(max-width:480px){.grid{grid-template-columns:1fr 1fr}.metric{font-size:22px}main{margin-top:20px}.formrow{grid-template-columns:1fr}}
+@media(max-width:400px){header{gap:12px}.brand{gap:10px}.brand-mark{width:40px;height:40px}.brand h1{font-size:19px}}
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="logo">S</div><div><h1>Split the Chama</h1><p>Clear contributions. Fair turns. Less chasing.</p></div></div><button class="secondary" id="resetBtn">Reset demo</button></header>
+<header>
+  <div class="brand">
+    <img class="brand-mark" src="assets/split-the-chama-mark.png" width="48" height="48" alt="">
+    <div>
+      <h1>Split the Chama</h1>
+      <p>Clear contributions. Fair turns. Less chasing.</p>
+    </div>
+  </div>
+  <button class="secondary" id="resetBtn">Reset demo</button>
+</header>
 <main>
 <div class="top"><div><h2 id="groupTitle">Sunrise Chama</h2><p class="sub">Your group's contribution overview</p></div><button id="editGroup">Edit group</button></div>
 <section class="grid">
