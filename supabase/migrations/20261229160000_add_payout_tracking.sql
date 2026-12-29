@@ -22,7 +22,7 @@ create index payouts_chama_created_idx on public.payouts(chama_id, created_at de
 create index payouts_member_idx on public.payouts(chama_member_id);
 alter table public.payouts enable row level security;
 revoke all on table public.payouts from anon, authenticated;
-grant select, insert, update on table public.payouts to authenticated;
+grant select, insert on table public.payouts to authenticated;
 grant update (status, payment_reference, payout_note, paid_by, paid_at)
   on public.payouts to authenticated;
 create policy "chama members can view payouts"
