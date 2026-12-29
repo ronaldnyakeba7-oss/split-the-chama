@@ -27,7 +27,8 @@ create table public.chama_members (
   phone text,
   role text not null default 'member' check (role in ('admin','treasurer','member')),
   joined_at timestamptz not null default now(),
-  unique (chama_id, user_id)
+  unique (chama_id, user_id),
+  unique (id, chama_id)
 );
 
 create index chama_members_user_id_idx on public.chama_members(user_id);
@@ -186,14 +187,45 @@ with check (
   )
 );
 
-create policy "treasurers can verify contributions"
-on public.contributions for update to authenticated
-using (public.has_chama_role(chama_id, array['admin','treasurer']))
-with check (
-  public.has_chama_role(chama_id, array['admin','treasurer'])
-  and verified_by = auth.uid()
-  and verified_at is not null
-);
+-- Verification is performed through a narrow RPC so treasurers cannot edit amounts,
+-- receipt codes, submitters, or group ownership through a broad UPDATE policy.
+create or replace function public.verify_contribution(
+  target_contribution uuid,
+  approve boolean,
+  note text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  target_chama uuid;
+begin
+  select chama_id into target_chama
+  from public.contributions
+  where id = target_contribution and status = 'pending'
+  for update;
+
+  if target_chama is null then
+    raise exception 'Contribution not found or already reviewed';
+  end if;
+
+  if not public.has_chama_role(target_chama, array['admin','treasurer']) then
+    raise exception 'Not authorized to verify this contribution';
+  end if;
+
+  update public.contributions
+  set status = case when approve then 'confirmed' else 'rejected' end,
+      verified_by = auth.uid(),
+      verified_at = now(),
+      treasurer_note = nullif(trim(note), '')
+  where id = target_contribution and status = 'pending';
+end;
+$$;
+
+revoke all on function public.verify_contribution(uuid, boolean, text) from public;
+grant execute on function public.verify_contribution(uuid, boolean, text) to authenticated;
 
 create policy "members can view contribution audit"
 on public.contribution_audit for select to authenticated
