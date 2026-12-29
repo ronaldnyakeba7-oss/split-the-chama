@@ -1,39 +1,57 @@
-# Supabase setup (development only)
+# Supabase setup and current development status
 
-This project includes an initial database migration for shared chama records and treasurer-reviewed contribution submissions.
+This branch is connected to the development Supabase project:
 
-## What this migration provides
+- Project name: `split-the-chama`
+- Region: Frankfurt (`eu-central-1`)
+- Project reference: `ubmaidggzsmzoeuwezgt`
+- API URL: `https://ubmaidggzsmzoeuwezgt.supabase.co`
 
-- Separate chama records and membership roles: admin, treasurer, member.
-- Row Level Security (RLS) so authenticated members can only read records belonging to their chama.
-- Contribution submissions start as pending; they do not count as confirmed payments.
-- Receipt codes are unique to prevent accidental duplicate submissions.
-- Only admins/treasurers can verify a pending contribution, using the restricted verify_contribution database function.
-- An append-only audit table records contribution submissions and status changes.
+The browser app uses the project's publishable key in `index.html`. Publishable keys are designed for public clients. Never put a Supabase secret/service-role key in browser code, Netlify client variables, or GitHub.
 
-## Apply it to a Supabase project
+## Database migrations
 
-1. Create a Supabase project in an account controlled by the business owner.
-2. Open SQL Editor in the Supabase dashboard.
-3. Copy and run supabase/migrations/202612290001_initial_schema.sql.
-4. In Authentication > Providers, enable an appropriate sign-in method (email/password is suitable for initial testing).
-5. Keep the project URL and public anon/publishable key for the frontend integration. Never put the service-role key in browser code or commit it to GitHub.
-6. Test with two separate test users in two separate chamas and confirm that neither can read the other's records.
+The development project has these migrations applied:
 
-## Important gaps before production
+1. `20261229153725_initial_schema.sql`
+2. `20261229153806_move_security_helpers_private.sql`
+3. `20261229154001_add_payout_order.sql`
 
-This is a database foundation, not a finished app integration. The current index.html still uses browser localStorage; it does not call Supabase yet. Do not use the current website to record real contributions.
+They create the chama, member, contribution, and audit tables; enable RLS; restrict table grants; keep privileged RLS helpers in a non-exposed `private` schema; limit contribution verification to approved columns; and store member payout order.
 
-Before launch, implement and test:
-- Sign-up/sign-in, password reset, and account recovery.
-- A secure group-creation and invitation flow; invitations must not allow users to choose their own roles.
-- A secure member onboarding flow that binds a verified account to a chama membership.
-- Frontend integration that removes browser-local financial records as the source of truth.
-- Tests for RLS, cross-chama isolation, duplicate receipt codes, and treasurer verification.
-- Server-side payment provider integration only after merchant authorization and production approval.
+## Authentication configuration still required
 
-## M-Pesa status
+In Supabase Dashboard > Authentication:
 
-No Daraja credentials, STK Push requests, or callbacks are configured. This migration only records receipt-code submissions and their manual review status. A submitted receipt code is not proof of payment until a treasurer checks it against the chama's official M-Pesa records.
+1. Confirm Email/Password sign-in is enabled.
+2. Set the production Site URL after the final Netlify domain is known.
+3. Add the production domain and local development URLs to the redirect URL allowlist.
+4. Configure custom SMTP before public launch so confirmation and password-reset emails are reliable.
+5. Test signup, email confirmation, sign-in, and password recovery.
 
-Never ask members to enter an M-Pesa PIN. Never collect or store M-Pesa PINs.
+## What the current app does
+
+- Signs users up and in with email/password.
+- Allows a signed-in user to create a chama and become its admin.
+- Allows admins/treasurers to add ordinary member records.
+- Stores receipt-code submissions as pending.
+- Allows admins/treasurers to confirm or reject pending submissions after checking official payment records.
+- Displays confirmed totals, member list, receipt history, and payout order.
+
+The current app is treasurer-led. Member invitations, linking member records to member login accounts, self-service member access, treasurer assignment, payout completion history, and automated reminders are not yet implemented.
+
+## M-Pesa
+
+No Daraja credentials, STK Push requests, callback endpoint, or merchant authorization are configured. Each chama uses its own Paybill or Till instructions. The app records and manually reviews receipt codes only. A submitted code or screenshot is not verified proof until it matches the official M-Pesa record.
+
+Before automatic payments, obtain the right merchant authorization for each chama or an approved provider arrangement. Implement STK Push and callback verification server-side, with duplicate callback protection and amount/receipt matching. Never request or store an M-Pesa PIN.
+
+## Production checklist
+
+- Complete member invitation and account-linking workflows.
+- Test RLS with multiple accounts and chamas, including denied cross-chama reads/writes.
+- Add payout completion history, backups, rate limiting, monitoring, and support.
+- Configure custom SMTP and the final redirect allowlist.
+- Complete privacy, security, legal, and financial compliance review.
+- Obtain Safaricom/Daraja approvals before live payment features.
+- Deploy from the reviewed branch and test the live site before real users or money are involved.
