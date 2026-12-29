@@ -38,6 +38,7 @@ form{display:grid;gap:10px}.panel,.card{background:white;border:1px solid var(--
 <div class="columns">
 <div class="stack">
 <div class="panel"><h3>Members</h3><div id="memberList"></div></div>
+<div class="panel"><h3>Payout order</h3><p class="muted">The current order in which members are scheduled to receive the group payout.</p><div id="payoutList"></div></div>
 <div class="panel"><h3>Contribution history</h3><div id="contributionList"></div></div>
 </div>
 <div class="stack">
@@ -75,7 +76,7 @@ async function loadGroup(id,chamas){
  if(!group)throw new Error("Could not load this chama.");
  currentChama=group;
  const [m,c]=await Promise.all([
-  db.from("chama_members").select("*").eq("chama_id",id).order("joined_at"),
+  db.from("chama_members").select("*").eq("chama_id",id).order("payout_position"),
   db.from("contributions").select("*, chama_members!contributions_chama_member_id_fkey(display_name)").eq("chama_id",id).order("created_at",{ascending:false})
  ]);
  if(m.error)throw m.error;if(c.error)throw c.error;
@@ -89,6 +90,7 @@ function renderGroup(){
  el("pendingCount").textContent=contributions.filter(x=>x.status==="pending").length;
  el("payChannel").textContent=currentChama.payment_method==="manual"?"Manual":(currentChama.payment_method==="paybill"?"Paybill ":"Till ")+currentChama.payment_number;
  el("memberList").innerHTML=members.map(m=>'<div class="row"><div><b>'+escapeHtml(m.display_name)+'</b><div class="muted">'+escapeHtml(m.phone||"No phone added")+'</div></div><span class="pill">'+escapeHtml(m.role)+'</span></div>').join("")||'<p class="muted">No members yet.</p>';
+ el("payoutList").innerHTML=members.slice().sort((a,b)=>a.payout_position-b.payout_position).map(m=>'<div class="row"><span><b>'+m.payout_position+'. '+escapeHtml(m.display_name)+'</b></span><span class="muted">'+(m.payout_position===1?'Next in line':'Upcoming')+'</span></div>').join("")||'<p class="muted">Add members to set the payout order.</p>';
  el("payer").innerHTML=members.map(m=>'<option value="'+m.id+'">'+escapeHtml(m.display_name)+'</option>').join("");
  el("contributionList").innerHTML=contributions.map(c=>'<div class="row"><div><b>'+escapeHtml(c.chama_members?.display_name||"Member")+'</b><div class="muted">'+escapeHtml(c.receipt_code)+' · '+escapeHtml(c.contribution_round)+'</div></div><div style="text-align:right"><b>'+money(c.amount_kes)+'</b><div><span class="pill '+(c.status==="pending"?"pending":c.status==="rejected"?"rejected":"")+'">'+escapeHtml(c.status)+'</span></div></div></div>').join("")||'<p class="muted">No receipts submitted yet.</p>';
  const pending=contributions.filter(c=>c.status==="pending");
@@ -118,7 +120,7 @@ el("newGroupBtn").onclick=async()=>{
 el("groupSelect").onchange=async()=>{try{await loadGroup(el("groupSelect").value)}catch(e){message("appMsg",e.message,true)}};
 el("refreshBtn").onclick=async()=>{try{await loadChamas()}catch(e){message("appMsg",e.message,true)}};
 el("memberForm").onsubmit=async e=>{
- e.preventDefault();const {error}=await db.from("chama_members").insert({chama_id:currentChama.id,display_name:el("memberName").value.trim(),phone:el("memberPhone").value.trim()||null,role:"member"});
+ e.preventDefault();const {error}=await db.from("chama_members").insert({chama_id:currentChama.id,display_name:el("memberName").value.trim(),phone:el("memberPhone").value.trim()||null,role:"member",payout_position:members.reduce((n,m)=>Math.max(n,m.payout_position||0),0)+1});
  if(error){message("appMsg",error.message,true);return}e.target.reset();await loadChamas();
 };
 el("paymentForm").onsubmit=async e=>{
