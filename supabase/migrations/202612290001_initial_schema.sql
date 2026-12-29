@@ -182,7 +182,7 @@ with check (
   and exists (
     select 1 from public.chama_members m
     where m.id = chama_member_id
-      and m.chama_id = chama_id
+      and m.chama_id = public.contributions.chama_id
       and m.user_id = auth.uid()
   )
 );
