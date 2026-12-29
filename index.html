@@ -80,7 +80,7 @@ async function loadGroup(id,chamas){
  const [m,c,p]=await Promise.all([
   db.from("chama_members").select("*").eq("chama_id",id).order("payout_position"),
   db.from("contributions").select("*, chama_members!contributions_chama_member_id_fkey(display_name)").eq("chama_id",id).order("created_at",{ascending:false}),
-  db.from("payouts").select("*, chama_members!payouts_chama_member_id_fkey(display_name)").eq("chama_id",id).order("created_at",{ascending:false})
+  db.from("payouts").select("*, chama_members!payout_member_same_chama(display_name)").eq("chama_id",id).order("created_at",{ascending:false})
  ]);
  if(m.error)throw m.error;if(c.error)throw c.error;if(p.error)throw p.error;
  members=m.data||[];contributions=c.data||[];payouts=p.data||[];
