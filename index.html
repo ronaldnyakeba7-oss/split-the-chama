@@ -4,83 +4,133 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Split the Chama</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--ink:#17231d;--muted:#66756c;--green:#176b45;--lime:#d9f3a6;--paper:#f5f7f2;--white:#fff;--line:#e4eae2;--red:#b54747}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,system-ui,Arial,sans-serif}
-header{background:#123e2b;color:white;padding:22px max(20px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
-.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:var(--lime);color:#123e2b;display:grid;place-items:center;font-weight:900;font-size:20px}
-h1{font-size:20px;margin:0}header p{margin:2px 0 0;color:#c5d8cc;font-size:13px}
-main{max-width:1120px;margin:28px auto;padding:0 20px}.top{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap;margin-bottom:20px}
-h2{margin:0;font-size:26px;letter-spacing:-.5px}.sub{color:var(--muted);margin:5px 0 0}
-button{border:0;border-radius:10px;padding:10px 15px;background:var(--green);color:white;font-weight:700;cursor:pointer}button.secondary{background:white;color:var(--ink);border:1px solid var(--line)}button.danger{background:#fff0f0;color:var(--red);border:1px solid #f4d5d5}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}.card,.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 3px 12px #183d2410}
-.metric-label{color:var(--muted);font-size:13px}.metric{font-size:27px;font-weight:800;margin-top:4px}.metric small{font-size:13px;color:var(--muted);font-weight:500}
-.columns{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}.panel h3{margin:0 0 14px;font-size:17px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
-.name{font-weight:700}.meta{color:var(--muted);font-size:13px}.pill{font-size:12px;font-weight:700;border-radius:999px;padding:5px 9px;background:#edf7e9;color:#27643e}.pill.unpaid{background:#fff4df;color:#94611b}
-.actions{display:flex;gap:7px;flex-wrap:wrap}.empty{padding:20px;text-align:center;color:var(--muted);background:#fafcf9;border:1px dashed var(--line);border-radius:12px}
-form{display:grid;gap:11px}label{font-size:13px;font-weight:700;color:#435148}input,select{width:100%;padding:11px 12px;border:1px solid #dce5dc;border-radius:9px;font:inherit;background:white}input:focus,select:focus{outline:2px solid #b7dfc3;border-color:var(--green)}
-.formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.notice{margin-top:16px;background:#fff8e8;border:1px solid #f1e2bd;color:#73541d;padding:12px 14px;border-radius:12px;font-size:13px}
-footer{max-width:1120px;margin:22px auto;padding:0 20px 30px;color:var(--muted);font-size:12px}
-@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
-@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}.metric{font-size:22px}main{margin-top:20px}.formrow{grid-template-columns:1fr}}
+:root{--ink:#17231d;--muted:#66756c;--green:#176b45;--lime:#d9f3a6;--paper:#f5f7f2;--line:#e4eae2;--red:#b54747}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 system-ui,Arial,sans-serif}
+header{background:#123e2b;color:white;padding:20px max(20px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:14px}
+h1{font-size:20px;margin:0}.brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border-radius:13px;background:var(--lime);color:#123e2b;display:grid;place-items:center;font-weight:900;font-size:20px}
+header p{margin:2px 0 0;color:#c5d8cc;font-size:13px}main{max-width:1120px;margin:26px auto;padding:0 18px}
+button{border:0;border-radius:9px;padding:10px 14px;background:var(--green);color:white;font-weight:700;cursor:pointer}button.secondary{background:white;color:var(--ink);border:1px solid var(--line)}button.danger{background:#fff0f0;color:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}
+input,select{width:100%;padding:11px;border:1px solid #dce5dc;border-radius:9px;font:inherit;background:white}label{font-size:13px;font-weight:700;color:#435148}
+form{display:grid;gap:10px}.panel,.card{background:white;border:1px solid var(--line);border-radius:15px;padding:17px;box-shadow:0 3px 12px #183d2410}.panel h2,.panel h3{margin:0 0 13px}.auth{max-width:430px;margin:40px auto}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:16px 0}.metric-label,.muted{color:var(--muted);font-size:13px}.metric{font-size:26px;font-weight:800;margin-top:4px}.columns{display:grid;grid-template-columns:1.1fr .9fr;gap:15px}.stack{display:grid;gap:15px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}.pill{font-size:12px;font-weight:700;border-radius:99px;padding:4px 9px;background:#edf7e9;color:#27643e}.pending{background:#fff4df;color:#94611b}.rejected{background:#fff0f0;color:#a33}.notice{margin-top:15px;padding:12px 14px;background:#fff8e8;border:1px solid #f1e2bd;border-radius:11px;color:#73541d;font-size:13px}.hidden{display:none!important}.formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;gap:8px;flex-wrap:wrap}.msg{padding:10px;border-radius:9px;background:#eef6ed;color:#245b38;margin:10px 0}.error{background:#fff0f0;color:#a33}footer{max-width:1120px;margin:20px auto;padding:0 18px 30px;color:var(--muted);font-size:12px}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}@media(max-width:480px){.formrow{grid-template-columns:1fr}.metric{font-size:22px}}
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="logo">S</div><div><h1>Split the Chama</h1><p>Clear contributions. Fair turns. Less chasing.</p></div></div><button class="secondary" id="resetBtn">Reset demo</button></header>
+<header><div class="brand"><div class="logo">S</div><div><h1>Split the Chama</h1><p>Clear contributions. Fair turns. Less chasing.</p></div></div><button class="secondary hidden" id="logoutBtn">Sign out</button></header>
 <main>
-<div class="top"><div><h2 id="groupTitle">Sunrise Chama</h2><p class="sub">Your group's contribution overview</p></div><button id="editGroup">Edit group</button></div>
-<section class="grid">
- <div class="card"><div class="metric-label">Total collected</div><div class="metric" id="total">KSh 0</div></div>
- <div class="card"><div class="metric-label">Members</div><div class="metric" id="memberCount">0</div></div>
- <div class="card"><div class="metric-label">Paid this round</div><div class="metric" id="paidCount">0 <small>/ 0</small></div></div>
- <div class="card"><div class="metric-label">Next payout</div><div class="metric" id="nextPayout">Not set</div></div>
+<section id="authPanel" class="panel auth">
+<h2>Welcome to Split the Chama</h2><p class="muted">Create your account or sign in to manage your savings group.</p>
+<div id="authMsg"></div>
+<form id="authForm"><div><label for="email">Email address</label><input id="email" type="email" required autocomplete="email"></div><div><label for="password">Password</label><input id="password" type="password" required minlength="8" autocomplete="current-password"></div><div class="actions"><button type="submit" id="loginBtn">Sign in</button><button type="button" class="secondary" id="signupBtn">Create account</button></div><button type="button" class="secondary" id="resetPassword">Forgot password?</button></form>
 </section>
-<section class="columns">
- <div class="panel"><h3>Members & contributions</h3><div id="memberList"></div></div>
- <div style="display:grid;gap:16px;align-content:start">
-  <div class="panel"><h3>Add a member</h3><form id="memberForm"><div><label for="memberName">Full name</label><input id="memberName" required placeholder="e.g. Amina Wanjiku"></div><div><label for="memberPhone">Phone (optional)</label><input id="memberPhone" placeholder="07xx xxx xxx"></div><button>Add member</button></form></div>
-  <div class="panel"><h3>Record a contribution</h3><form id="paymentForm"><div><label for="payer">Member</label><select id="payer" required></select></div><div class="formrow"><div><label for="amount">Amount (KSh)</label><input id="amount" type="number" min="1" required placeholder="1000"></div><div><label for="round">Round</label><input id="round" value="Round 1" required></div></div><button>Record payment</button></form></div>
-  <div class="panel"><h3>Payout order</h3><p class="meta">The next person in line to receive the group's payout.</p><div id="payoutList"></div><div class="actions" style="margin-top:12px"><button class="secondary" id="nextBtn">Mark next payout complete</button></div></div>
- </div>
+<section id="appPanel" class="hidden">
+<div class="panel"><div class="formrow" style="align-items:end"><div><label for="groupSelect">Your chama</label><select id="groupSelect"></select></div><div class="actions"><button id="newGroupBtn">Create chama</button><button class="secondary" id="refreshBtn">Refresh</button></div></div></div>
+<div id="appMsg"></div>
+<div id="groupArea" class="hidden">
+<div class="grid">
+<div class="card"><div class="metric-label">Confirmed contributions</div><div class="metric" id="total">KSh 0</div></div>
+<div class="card"><div class="metric-label">Members</div><div class="metric" id="memberCount">0</div></div>
+<div class="card"><div class="metric-label">Pending receipts</div><div class="metric" id="pendingCount">0</div></div>
+<div class="card"><div class="metric-label">Payment channel</div><div class="metric" id="payChannel">Manual</div></div>
+</div>
+<div class="columns">
+<div class="stack">
+<div class="panel"><h3>Members</h3><div id="memberList"></div></div>
+<div class="panel"><h3>Contribution history</h3><div id="contributionList"></div></div>
+</div>
+<div class="stack">
+<div class="panel"><h3>Add a member</h3><form id="memberForm"><div><label for="memberName">Full name</label><input id="memberName" required maxlength="100"></div><div><label for="memberPhone">Phone number (optional)</label><input id="memberPhone" placeholder="07xx xxx xxx"></div><button>Add member</button></form></div>
+<div class="panel"><h3>Submit payment receipt</h3><p class="muted">Enter the M-Pesa receipt code after checking the member's payment. This stays pending until verified.</p><form id="paymentForm"><div><label for="payer">Member</label><select id="payer" required></select></div><div class="formrow"><div><label for="amount">Amount (KSh)</label><input id="amount" type="number" min="1" step="0.01" required></div><div><label for="round">Contribution round</label><input id="round" value="Round 1" required maxlength="80"></div></div><div><label for="receipt">M-Pesa receipt code</label><input id="receipt" required minlength="6" maxlength="40"></div><button>Submit for verification</button></form></div>
+<div class="panel"><h3>Pending verification</h3><p class="muted">Check the official M-Pesa statement before confirming any receipt.</p><div id="pendingList"></div></div>
+</div>
+</div>
+<div class="notice"><b>Important:</b> This MVP records and verifies receipts. It does not receive, send, or automatically verify M-Pesa payments. Never enter an M-Pesa PIN here. Do not treat a screenshot or submitted receipt as proof until checked against the official transaction record.</div>
 </section>
-<div class="notice"><b>Prototype note:</b> This demo saves data only in this browser on this device. It is not connected to other members, a cloud database, or M-Pesa. Do not enter real financial or personal information yet.</div>
 </main>
-<footer>Split the Chama • Early prototype • Built for transparent group savings</footer>
+<footer>Split the Chama • Early cloud MVP</footer>
 <script>
-const starter={group:"Sunrise Chama",round:"Round 1",members:[
-{id:1,name:"Amina Wanjiku",phone:"",paid:1500,turn:1},
-{id:2,name:"Brian Otieno",phone:"",paid:1500,turn:2},
-{id:3,name:"Grace Njeri",phone:"",paid:0,turn:3}
-],payoutDone:0};
-let data;
-try{data=JSON.parse(localStorage.getItem("stc-demo"))||starter}catch(e){data=starter}
-const money=n=>"KSh "+Number(n||0).toLocaleString("en-KE");
-function save(){localStorage.setItem("stc-demo",JSON.stringify(data));render()}
-function render(){
- document.getElementById("groupTitle").textContent=data.group;
- const total=data.members.reduce((s,m)=>s+m.paid,0), paid=data.members.filter(m=>m.paid>0).length;
- document.getElementById("total").textContent=money(total);
- document.getElementById("memberCount").textContent=data.members.length;
- document.getElementById("paidCount").innerHTML=paid+' <small>/ '+data.members.length+'</small>';
- const next=data.members.slice().sort((a,b)=>a.turn-b.turn).find(m=>m.turn>data.payoutDone);
- document.getElementById("nextPayout").textContent=next?next.name:"All turns complete";
- const list=document.getElementById("memberList");
- if(!data.members.length) list.innerHTML='<div class="empty">No members yet. Add your first member.</div>';
- else list.innerHTML=data.members.slice().sort((a,b)=>a.turn-b.turn).map(m=>`<div class="row"><div><div class="name">${esc(m.name)}</div><div class="meta">${esc(m.phone||"No phone added")} · Payout turn ${m.turn}</div></div><div style="text-align:right"><div class="name">${money(m.paid)}</div><span class="pill ${m.paid===0?'unpaid':''}">${m.paid>0?'Paid':'Not paid'}</span></div></div>`).join("");
- const payer=document.getElementById("payer"), old=payer.value;
- payer.innerHTML=data.members.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("");
- if(data.members.some(m=>String(m.id)===old))payer.value=old;
- const payouts=document.getElementById("payoutList");
- payouts.innerHTML=data.members.slice().sort((a,b)=>a.turn-b.turn).map(m=>`<div class="row"><div><span class="name">${m.turn}. ${esc(m.name)}</span></div><span class="pill ${m.turn<=data.payoutDone?'':'unpaid'}">${m.turn<=data.payoutDone?'Completed':'Upcoming'}</span></div>`).join("")||'<div class="empty">Add members to set payout order.</div>';
- document.getElementById("nextBtn").disabled=!next;
+const SUPABASE_URL="https://ubmaidggzsmzoeuwezgt.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_qrmcLFwsOS2SVMndGX_VHQ_dHPls0LR";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let currentUser=null,currentChama=null,members=[],contributions=[];
+const el=id=>document.getElementById(id);
+const money=n=>"KSh "+Number(n||0).toLocaleString("en-KE",{minimumFractionDigits:0,maximumFractionDigits:2});
+function message(target,text,isError){el(target).innerHTML='<div class="msg '+(isError?'error':'')+'">'+escapeHtml(text)+'</div>'}
+function clearMessage(target){el(target).innerHTML=""}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function showAuth(){el("authPanel").classList.remove("hidden");el("appPanel").classList.add("hidden");el("logoutBtn").classList.add("hidden")}
+function showApp(){el("authPanel").classList.add("hidden");el("appPanel").classList.remove("hidden");el("logoutBtn").classList.remove("hidden")}
+async function loadChamas(){
+ const {data,error}=await db.from("chamas").select("*").order("created_at",{ascending:false});
+ if(error)throw error;
+ el("groupSelect").innerHTML=(data||[]).map(c=>'<option value="'+c.id+'">'+escapeHtml(c.name)+'</option>').join("");
+ if(!data||!data.length){currentChama=null;el("groupArea").classList.add("hidden");message("appMsg","Create your first chama to get started.");return}
+ const chosen=data.find(c=>c.id===currentChama?.id)||data[0];
+ el("groupSelect").value=chosen.id;await loadGroup(chosen.id,data);
 }
-function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-document.getElementById("memberForm").addEventListener("submit",e=>{e.preventDefault();const name=document.getElementById("memberName").value.trim();if(!name)return;data.members.push({id:Date.now(),name,phone:document.getElementById("memberPhone").value.trim(),paid:0,turn:data.members.length+1});e.target.reset();save()});
-document.getElementById("paymentForm").addEventListener("submit",e=>{e.preventDefault();const m=data.members.find(x=>String(x.id)===document.getElementById("payer").value);const amount=Number(document.getElementById("amount").value);if(!m||amount<=0)return;m.paid+=amount;data.round=document.getElementById("round").value.trim();e.target.reset();document.getElementById("round").value=data.round;save()});
-document.getElementById("editGroup").onclick=()=>{const n=prompt("Enter your chama name:",data.group);if(n&&n.trim()){data.group=n.trim();save()}};
-document.getElementById("nextBtn").onclick=()=>{const next=data.members.slice().sort((a,b)=>a.turn-b.turn).find(m=>m.turn>data.payoutDone);if(next&&confirm("Mark "+next.name+"'s payout turn as complete?")){data.payoutDone=next.turn;save()}};
-document.getElementById("resetBtn").onclick=()=>{if(confirm("Reset this demo and restore sample data?")){data=JSON.parse(JSON.stringify(starter));save()}};
-render();
+async function loadGroup(id,chamas){
+ const group=(chamas||[]).find(c=>c.id===id)||((await db.from("chamas").select("*").eq("id",id).single()).data);
+ if(!group)throw new Error("Could not load this chama.");
+ currentChama=group;
+ const [m,c]=await Promise.all([
+  db.from("chama_members").select("*").eq("chama_id",id).order("joined_at"),
+  db.from("contributions").select("*, chama_members!contributions_chama_member_id_fkey(display_name)").eq("chama_id",id).order("created_at",{ascending:false})
+ ]);
+ if(m.error)throw m.error;if(c.error)throw c.error;
+ members=m.data||[];contributions=c.data||[];
+ renderGroup();
+}
+function renderGroup(){
+ el("groupArea").classList.remove("hidden");
+ const confirmed=contributions.filter(x=>x.status==="confirmed").reduce((s,x)=>s+Number(x.amount_kes),0);
+ el("total").textContent=money(confirmed);el("memberCount").textContent=members.length;
+ el("pendingCount").textContent=contributions.filter(x=>x.status==="pending").length;
+ el("payChannel").textContent=currentChama.payment_method==="manual"?"Manual":(currentChama.payment_method==="paybill"?"Paybill ":"Till ")+currentChama.payment_number;
+ el("memberList").innerHTML=members.map(m=>'<div class="row"><div><b>'+escapeHtml(m.display_name)+'</b><div class="muted">'+escapeHtml(m.phone||"No phone added")+'</div></div><span class="pill">'+escapeHtml(m.role)+'</span></div>').join("")||'<p class="muted">No members yet.</p>';
+ el("payer").innerHTML=members.map(m=>'<option value="'+m.id+'">'+escapeHtml(m.display_name)+'</option>').join("");
+ el("contributionList").innerHTML=contributions.map(c=>'<div class="row"><div><b>'+escapeHtml(c.chama_members?.display_name||"Member")+'</b><div class="muted">'+escapeHtml(c.receipt_code)+' · '+escapeHtml(c.contribution_round)+'</div></div><div style="text-align:right"><b>'+money(c.amount_kes)+'</b><div><span class="pill '+(c.status==="pending"?"pending":c.status==="rejected"?"rejected":"")+'">'+escapeHtml(c.status)+'</span></div></div></div>').join("")||'<p class="muted">No receipts submitted yet.</p>';
+ const pending=contributions.filter(c=>c.status==="pending");
+ el("pendingList").innerHTML=pending.map(c=>'<div class="row"><div><b>'+escapeHtml(c.chama_members?.display_name||"Member")+'</b><div class="muted">'+money(c.amount_kes)+' · '+escapeHtml(c.receipt_code)+'</div></div><div class="actions"><button data-approve="'+c.id+'">Confirm</button><button class="danger" data-reject="'+c.id+'">Reject</button></div></div>').join("")||'<p class="muted">Nothing waiting for review.</p>';
+ el("pendingList").querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>review(b.dataset.approve,true));
+ el("pendingList").querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>review(b.dataset.reject,false));
+ clearMessage("appMsg");
+}
+async function review(id,approve){
+ const note=approve?"Checked against official M-Pesa record":"Rejected after review";
+ const {error}=await db.from("contributions").update({status:approve?"confirmed":"rejected",verified_by:currentUser.id,verified_at:new Date().toISOString(),treasurer_note:note}).eq("id",id).eq("status","pending");
+ if(error){message("appMsg",error.message,true);return}
+ await loadChamas();
+}
+el("authForm").onsubmit=async e=>{e.preventDefault();clearMessage("authMsg");const {error}=await db.auth.signInWithPassword({email:el("email").value.trim(),password:el("password").value});if(error)message("authMsg",error.message,true)};
+el("signupBtn").onclick=async()=>{clearMessage("authMsg");const {data,error}=await db.auth.signUp({email:el("email").value.trim(),password:el("password").value});if(error)message("authMsg",error.message,true);else if(!data.session)message("authMsg","Account created. Check your email to confirm it, then sign in.");else message("authMsg","Account created.")};
+el("resetPassword").onclick=async()=>{const email=el("email").value.trim();if(!email){message("authMsg","Enter your email address first.");return}const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin});message("authMsg",error?error.message:"Password reset email requested.",!!error)};
+el("logoutBtn").onclick=async()=>{await db.auth.signOut();currentUser=null;showAuth()};
+el("newGroupBtn").onclick=async()=>{
+ const name=prompt("What is your chama called?");if(!name||name.trim().length<2)return;
+ const method=(prompt("Payment channel: type manual, paybill, or till","manual")||"manual").toLowerCase();
+ if(!["manual","paybill","till"].includes(method)){message("appMsg","Choose manual, paybill, or till.",true);return}
+ let number=null;if(method!=="manual"){number=prompt("Enter the group's Paybill or Till number:");if(!number||number.trim().length<4)return}
+ const {data,error}=await db.from("chamas").insert({name:name.trim(),payment_method:method,payment_number:number,created_by:currentUser.id}).select().single();
+ if(error){message("appMsg",error.message,true);return}currentChama=data;await loadChamas();
+};
+el("groupSelect").onchange=async()=>{try{await loadGroup(el("groupSelect").value)}catch(e){message("appMsg",e.message,true)}};
+el("refreshBtn").onclick=async()=>{try{await loadChamas()}catch(e){message("appMsg",e.message,true)}};
+el("memberForm").onsubmit=async e=>{
+ e.preventDefault();const {error}=await db.from("chama_members").insert({chama_id:currentChama.id,display_name:el("memberName").value.trim(),phone:el("memberPhone").value.trim()||null,role:"member"});
+ if(error){message("appMsg",error.message,true);return}e.target.reset();await loadChamas();
+};
+el("paymentForm").onsubmit=async e=>{
+ e.preventDefault();const {error}=await db.from("contributions").insert({chama_id:currentChama.id,chama_member_id:el("payer").value,amount_kes:Number(el("amount").value),contribution_round:el("round").value.trim(),receipt_code:el("receipt").value.trim().toUpperCase(),submitted_by:currentUser.id,status:"pending"});
+ if(error){message("appMsg",error.message,true);return}e.target.reset();el("round").value="Round 1";await loadChamas();
+};
+db.auth.onAuthStateChange(async(_event,session)=>{
+ currentUser=session?.user||null;
+ if(!currentUser){showAuth();return}
+ showApp();try{await loadChamas()}catch(e){message("appMsg",e.message,true)}
+});
+(async()=>{const {data}=await db.auth.getSession();currentUser=data.session?.user||null;if(currentUser){showApp();try{await loadChamas()}catch(e){message("appMsg",e.message,true)}}else showAuth()})();
 </script>
-</body></html>
+</body>
+</html>
