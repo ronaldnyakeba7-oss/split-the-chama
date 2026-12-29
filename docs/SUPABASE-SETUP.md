@@ -15,7 +15,7 @@ The development project has these migrations applied:
 
 1. `20261229153725_initial_schema.sql`
 2. `20261229153806_move_security_helpers_private.sql`
-3. `20261229154001_add_payout_order.sql`
+3. `20261229154001_add_payout_order.sql`\n4. `20261229154219_optimize_rls_auth_calls.sql`
 
 They create the chama, member, contribution, and audit tables; enable RLS; restrict table grants; keep privileged RLS helpers in a non-exposed `private` schema; limit contribution verification to approved columns; and store member payout order.
 
