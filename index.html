@@ -40,11 +40,13 @@ form{display:grid;gap:10px}.panel,.card{background:white;border:1px solid var(--
 <div class="panel"><h3>Members</h3><div id="memberList"></div></div>
 <div class="panel"><h3>Payout order</h3><p class="muted">The current order in which members are scheduled to receive the group payout.</p><div id="payoutList"></div></div>
 <div class="panel"><h3>Contribution history</h3><div id="contributionList"></div></div>
+<div class="panel"><h3>Payout history</h3><div id="payoutHistory"></div></div>
 </div>
 <div class="stack">
 <div class="panel"><h3>Add a member</h3><form id="memberForm"><div><label for="memberName">Full name</label><input id="memberName" required maxlength="100"></div><div><label for="memberPhone">Phone number (optional)</label><input id="memberPhone" placeholder="07xx xxx xxx"></div><button>Add member</button></form></div>
 <div class="panel"><h3>Submit payment receipt</h3><p class="muted">Enter the M-Pesa receipt code after checking the member's payment. This stays pending until verified.</p><form id="paymentForm"><div><label for="payer">Member</label><select id="payer" required></select></div><div class="formrow"><div><label for="amount">Amount (KSh)</label><input id="amount" type="number" min="1" step="0.01" required></div><div><label for="round">Contribution round</label><input id="round" value="Round 1" required maxlength="80"></div></div><div><label for="receipt">M-Pesa receipt code</label><input id="receipt" required minlength="6" maxlength="40"></div><button>Submit for verification</button></form></div>
 <div class="panel"><h3>Pending verification</h3><p class="muted">Check the official M-Pesa statement before confirming any receipt.</p><div id="pendingList"></div></div>
+<div class="panel"><h3>Record a group payout</h3><p class="muted">Record a payout after sending it through the group's own payment channel. This app does not move money.</p><form id="payoutForm"><div><label for="payoutMember">Recipient</label><select id="payoutMember" required></select></div><div class="formrow"><div><label for="payoutAmount">Amount (KSh)</label><input id="payoutAmount" type="number" min="1" step="0.01" required></div><div><label for="payoutRound">Payout round</label><input id="payoutRound" value="Round 1" maxlength="80" required></div></div><div><label for="payoutReference">M-Pesa transaction reference (optional)</label><input id="payoutReference" maxlength="40"></div><button>Save pending payout</button></form></div>
 </div>
 </div>
 <div class="notice"><b>Important:</b> This MVP records and verifies receipts. It does not receive, send, or automatically verify M-Pesa payments. Never enter an M-Pesa PIN here. Do not treat a screenshot or submitted receipt as proof until checked against the official transaction record.</div>
@@ -55,7 +57,7 @@ form{display:grid;gap:10px}.panel,.card{background:white;border:1px solid var(--
 const SUPABASE_URL="https://ubmaidggzsmzoeuwezgt.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_qrmcLFwsOS2SVMndGX_VHQ_dHPls0LR";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-let currentUser=null,currentChama=null,members=[],contributions=[];
+let currentUser=null,currentChama=null,members=[],contributions=[],payouts=[];
 const el=id=>document.getElementById(id);
 const money=n=>"KSh "+Number(n||0).toLocaleString("en-KE",{minimumFractionDigits:0,maximumFractionDigits:2});
 function message(target,text,isError){el(target).innerHTML='<div class="msg '+(isError?'error':'')+'">'+escapeHtml(text)+'</div>'}
@@ -75,12 +77,13 @@ async function loadGroup(id,chamas){
  const group=(chamas||[]).find(c=>c.id===id)||((await db.from("chamas").select("*").eq("id",id).single()).data);
  if(!group)throw new Error("Could not load this chama.");
  currentChama=group;
- const [m,c]=await Promise.all([
+ const [m,c,p]=await Promise.all([
   db.from("chama_members").select("*").eq("chama_id",id).order("payout_position"),
-  db.from("contributions").select("*, chama_members!contributions_chama_member_id_fkey(display_name)").eq("chama_id",id).order("created_at",{ascending:false})
+  db.from("contributions").select("*, chama_members!contributions_chama_member_id_fkey(display_name)").eq("chama_id",id).order("created_at",{ascending:false}),
+  db.from("payouts").select("*, chama_members!payouts_chama_member_id_fkey(display_name)").eq("chama_id",id).order("created_at",{ascending:false})
  ]);
- if(m.error)throw m.error;if(c.error)throw c.error;
- members=m.data||[];contributions=c.data||[];
+ if(m.error)throw m.error;if(c.error)throw c.error;if(p.error)throw p.error;
+ members=m.data||[];contributions=c.data||[];payouts=p.data||[];
  renderGroup();
 }
 function renderGroup(){
@@ -92,12 +95,21 @@ function renderGroup(){
  el("memberList").innerHTML=members.map(m=>'<div class="row"><div><b>'+escapeHtml(m.display_name)+'</b><div class="muted">'+escapeHtml(m.phone||"No phone added")+'</div></div><span class="pill">'+escapeHtml(m.role)+'</span></div>').join("")||'<p class="muted">No members yet.</p>';
  el("payoutList").innerHTML=members.slice().sort((a,b)=>a.payout_position-b.payout_position).map(m=>'<div class="row"><span><b>'+m.payout_position+'. '+escapeHtml(m.display_name)+'</b></span><span class="muted">'+(m.payout_position===1?'Next in line':'Upcoming')+'</span></div>').join("")||'<p class="muted">Add members to set the payout order.</p>';
  el("payer").innerHTML=members.map(m=>'<option value="'+m.id+'">'+escapeHtml(m.display_name)+'</option>').join("");
+ el("payoutMember").innerHTML=members.map(m=>'<option value="'+m.id+'">'+escapeHtml(m.display_name)+'</option>').join("");
  el("contributionList").innerHTML=contributions.map(c=>'<div class="row"><div><b>'+escapeHtml(c.chama_members?.display_name||"Member")+'</b><div class="muted">'+escapeHtml(c.receipt_code)+' · '+escapeHtml(c.contribution_round)+'</div></div><div style="text-align:right"><b>'+money(c.amount_kes)+'</b><div><span class="pill '+(c.status==="pending"?"pending":c.status==="rejected"?"rejected":"")+'">'+escapeHtml(c.status)+'</span></div></div></div>').join("")||'<p class="muted">No receipts submitted yet.</p>';
  const pending=contributions.filter(c=>c.status==="pending");
+ el("payoutHistory").innerHTML=payouts.map(p=>'<div class="row"><div><b>'+escapeHtml(p.chama_members?.display_name||"Member")+'</b><div class="muted">'+escapeHtml(p.payout_round)+' · '+escapeHtml(p.payment_reference||"No transaction reference")+'</div></div><div style="text-align:right"><b>'+money(p.amount_kes)+'</b><div><span class="pill '+(p.status==="pending"?"pending":p.status==="cancelled"?"rejected":"")+'">'+escapeHtml(p.status)+'</span></div>'+(p.status==="pending"?'<button data-paid="'+p.id+'">Mark paid</button>':"")+'</div></div>').join("")||'<p class="muted">No payouts recorded yet.</p>';
+ el("payoutHistory").querySelectorAll("[data-paid]").forEach(b=>b.onclick=()=>completePayout(b.dataset.paid));
  el("pendingList").innerHTML=pending.map(c=>'<div class="row"><div><b>'+escapeHtml(c.chama_members?.display_name||"Member")+'</b><div class="muted">'+money(c.amount_kes)+' · '+escapeHtml(c.receipt_code)+'</div></div><div class="actions"><button data-approve="'+c.id+'">Confirm</button><button class="danger" data-reject="'+c.id+'">Reject</button></div></div>').join("")||'<p class="muted">Nothing waiting for review.</p>';
  el("pendingList").querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>review(b.dataset.approve,true));
  el("pendingList").querySelectorAll("[data-reject]").forEach(b=>b.onclick=()=>review(b.dataset.reject,false));
  clearMessage("appMsg");
+}
+async function completePayout(id){
+ const ref=prompt("Enter the M-Pesa transaction reference for this completed payout (or leave blank):","");
+ if(ref===null)return;
+ const {error}=await db.from("payouts").update({status:"paid",paid_by:currentUser.id,paid_at:new Date().toISOString(),payment_reference:ref.trim()||null}).eq("id",id).eq("status","pending");
+ if(error){message("appMsg",error.message,true);return}await loadChamas();
 }
 async function review(id,approve){
  const note=approve?"Checked against official M-Pesa record":"Rejected after review";
@@ -122,6 +134,11 @@ el("refreshBtn").onclick=async()=>{try{await loadChamas()}catch(e){message("appM
 el("memberForm").onsubmit=async e=>{
  e.preventDefault();const {error}=await db.from("chama_members").insert({chama_id:currentChama.id,display_name:el("memberName").value.trim(),phone:el("memberPhone").value.trim()||null,role:"member",payout_position:members.reduce((n,m)=>Math.max(n,m.payout_position||0),0)+1});
  if(error){message("appMsg",error.message,true);return}e.target.reset();await loadChamas();
+};
+el("payoutForm").onsubmit=async e=>{
+ e.preventDefault();
+ const {error}=await db.from("payouts").insert({chama_id:currentChama.id,chama_member_id:el("payoutMember").value,amount_kes:Number(el("payoutAmount").value),payout_round:el("payoutRound").value.trim(),payment_reference:el("payoutReference").value.trim()||null,created_by:currentUser.id,status:"pending"});
+ if(error){message("appMsg",error.message,true);return}e.target.reset();el("payoutRound").value="Round 1";await loadChamas();
 };
 el("paymentForm").onsubmit=async e=>{
  e.preventDefault();const {error}=await db.from("contributions").insert({chama_id:currentChama.id,chama_member_id:el("payer").value,amount_kes:Number(el("amount").value),contribution_round:el("round").value.trim(),receipt_code:el("receipt").value.trim().toUpperCase(),submitted_by:currentUser.id,status:"pending"});
